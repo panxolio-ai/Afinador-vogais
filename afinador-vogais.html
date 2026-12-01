@@ -263,6 +263,14 @@ const Core = (() => {
     }
     return { f0: 0, ap: 1 };
   }
+  // potencia dunha frecuencia nun bloque (ventá de Hann), para comprobar harmónicos concretos
+  function pw(x, sr, f) { const N = x.length, w = 2 * Math.PI * f / sr; let r = 0, q = 0;
+    for (let i = 0; i < N; i++) { const v = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1))); r += v * Math.cos(w * i); q -= v * Math.sin(w * i); }
+    return r * r + q * q; }
+  // enerxía en f/2 e 3f/2 fronte a f e 2f (dB). Se a nota real é f, os subharmónicos non existen (< −30 dB);
+  // se é f/2 (o YIN colleu a oitava de arriba), están ao nivel dos harmónicos
+  function subOct(x, sr, f) { const a = Math.max(pw(x, sr, f / 2), pw(x, sr, 1.5 * f)), b = Math.max(pw(x, sr, f), pw(x, sr, 2 * f));
+    return 10 * Math.log10((a + 1e-30) / (b + 1e-30)); }
   const firCache = {};
   function fir(D, taps = 63) {
     const key = D + '_' + taps; if (firCache[key]) return firCache[key];
@@ -311,6 +319,17 @@ const Core = (() => {
     }
     return { re, im };
   }
+  // F1 a partir dos niveis dos harmónicos (dB, h[0] = 1º harmónico): primeiro pico forte por baixo de 1000 Hz, interpolado;
+  // se o máis forte é o 1º, o F1 está entre o 1º e o 2º, segundo a forza do 2º
+  function peakF1(h, f0) {
+    let kb = 0;
+    for (let k = 1; k <= h.length && k * f0 < 1000; k++) if (h[k - 1] > h[kb]) kb = k - 1;
+    for (let k = 0; k < kb; k++) if (h[k] > h[kb] - 6 && (k === 0 || h[k] >= h[k - 1]) && h[k] >= h[k + 1]) { kb = k; break; }   // nunha [o] o F2 pode ser tan forte coma o F1
+    if (kb === 0) { if (h.length < 2) return f0; const a2 = Math.pow(10, (h[1] - h[0]) / 20); return f0 * (1 + a2 / (1 + a2)); }
+    let f1 = (kb + 1) * f0;
+    if (kb + 1 < h.length) { const a = h[kb - 1], b = h[kb], c = h[kb + 1], den = a - 2 * b + c; if (den < 0) f1 += f0 * Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / den)); }
+    return f1;
+  }
   // x: segmento (~2048 mostras) á frecuencia sr; devolve {f1,f2,f3} ou null
   function formants(x, sr, f0) {
     const D = Math.max(1, Math.round(sr / 11025)), fs = sr / D;
@@ -342,6 +361,25 @@ const Core = (() => {
         else if (out[0] > 420) { const fc = out[0]; out.splice(0, 1, fc - 150, fc + 150); merged = true; }   // pico único de F1+F2 (non nunha [i], cuxo F1 é máis baixo)
       }
     }
+    const amp = f => { const w = 2 * Math.PI * f / fs; let r = 0, q = 0; for (let i = 0; i < N; i++) { const v = y[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1))); r += v * Math.cos(w * i); q -= v * Math.sin(w * i); } return r * r + q * q; };
+    let H = null; const harm = () => { if (H) return H; H = []; for (let k = 1; k * f0 < 4000; k++) H.push(amp(k * f0)); H.max = Math.max(...H); return H; };
+    // F1 perdido: nunha [i] ou [e] aguda o F1 vai pegado ao fundamental e o LPC non o separa; o primeiro "formante" que queda
+    // é xa o F2 (≈ 1800–2000). O F1 lese nos harmónicos de abaixo de 1000 Hz.
+    if (f0 > 0 && out.length >= 1 && out[0] > 1300) {
+      const h = harm(), hd = h.map(p => 10 * Math.log10(p + 1e-30)).slice(0, Math.max(2, Math.floor(1000 / f0) + 1));
+      if (Math.max(...hd) > 10 * Math.log10(h.max) - 30) out.unshift(Math.min(peakF1(hd, f0), out[0] - 300));
+    }
+    // F2 perdido: o LPC salta ao F3/anel (≈ 2300–3000) porque o F2 é débil e non ten polo propio.
+    // Pasa na [a] aguda (F1 alto) e na [o]/[u] (F1 medio). Nunha [i] ou [e] o F2 real está entre 1600 e 2300 Hz e é forte:
+    // só se corrixe se aí non hai enerxía. O F2 lese nos harmónicos que hai entre o F1 e 1500–1700 Hz.
+    if (f0 > 0 && out.length >= 2 && out[0] >= 380 && out[1] > 2000) {
+      const h = harm(), open = out[0] >= 620; let lb = 0, sw = 0, sf = 0, mx = 0;
+      for (let k = 1; k * f0 < 2300; k++) if (k * f0 > 1600) lb = Math.max(lb, h[k - 1]);
+      for (let k = Math.ceil((out[0] + 0.6 * f0) / f0); k * f0 <= (open ? 1700 : 1500); k++) { const p = h[k - 1]; sw += p; sf += p * k * f0; mx = Math.max(mx, p); }
+      if (open && sw > 0 && mx > h.max * 0.01) out.splice(1, 0, sf / sw);                       // [a] aguda
+      else if ((out[1] > 2300 && lb < h.max * 0.016) || lb < h.max * 0.001)                     // [o]/[u]: entre 1600 e 2300 Hz non hai nada
+        out.splice(1, 0, sw > 0 && mx > h.max * 0.003 ? sf / sw : out[0] + 200);
+    }
     if (out.length < 2) return null;
     return { f1: out[0], f2: out[1], f3: out[2] || 0, merged };
   }
@@ -369,6 +407,17 @@ const Core = (() => {
     if (out.length < 2) return null;
     return { f1: out[0], f2: out[1], f3: 0, merged: false, back: true };
   }
+  // [o]/[u] lidas nos harmónicos (bloque longo): F1 = pico do envoltorio de harmónicos por baixo de 1000 Hz (interpolado),
+  // F2 = centro de enerxía dos harmónicos entre o F1 e 1400 Hz. Non se "pega" a un harmónico coma o LPC de orde baixa.
+  function formantsHarm(x, sr, f0, v) {
+    if (!(f0 > 0)) return null;
+    const h = []; for (let k = 1; k * f0 < 1600; k++) h.push(10 * Math.log10(pw(x, sr, k * f0) + 1e-30));
+    const mx = Math.max(...h), f1 = peakF1(h, f0);
+    const top = v === "u" ? 1200 : 1400; let sw = 0, sf = 0, m2 = -300;
+    for (let k = Math.ceil((f1 + 0.6 * f0) / f0); k * f0 <= top && k <= h.length; k++) { const p = Math.pow(10, h[k - 1] / 10); sw += p; sf += p * k * f0; m2 = Math.max(m2, h[k - 1]); }
+    const f2 = sw > 0 && m2 > mx - 25 ? sf / sw : f1 + 200;
+    return { f1, f2, f3: 0, merged: false, back: true, harm: true };
+  }
   // vogal escollida a man. Para [o]/[u] úsase primeiro a análise xeral (11 kHz), que mide ben F1 e F2 cando non os funde.
   // A de banda baixa (formantsBack) só entra se a xeral colle o F3 como F2 ou funde os dous: con poucos harmónicos
   // por baixo de 1,5 kHz o LPC de orde 6 pégase aos harmónicos e dá un F1 e un F2 baixos de máis (a [o] parecía pechada).
@@ -377,9 +426,9 @@ const Core = (() => {
     if (v !== "o" && v !== "u") return g;
     const f2max = v === "u" ? 1150 : 1350;
     if (g && !g.merged && g.f2 <= f2max && g.f2 - g.f1 >= 120 && g.f1 < 0.8 * g.f2) return g;
-    return formantsBack(x, sr, f0) || g;
+    return formantsHarm(x, sr, f0, v) || g;
   }
-  return { yin, formants, formantsBack, formantsVogal };
+  return { yin, formants, formantsBack, formantsVogal, formantsHarm, subOct };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -668,8 +717,13 @@ if (typeof module !== 'undefined') module.exports = Core;
       const p = Core.yin(buf, sr);
       if (p.f0 > 70 && p.ap < 0.35) {
         let f = p.f0;
+        // erros de oitava: antes corrixíanse só mirando as notas anteriores, e un salto real de oitava (sol3 → sol4) quedaba
+        // "corrixido" cara abaixo. Agora mírase o espectro: se en f/2 e 3f/2 non hai enerxía, a nota é f de verdade.
+        if (f / 2 > 70 && Core.subOct(buf, sr, f) > -10) f /= 2;   // o YIN colleu a oitava de arriba (la3 lido como la4)
         if (hist.f0.length >= 3) { const m = med(hist.f0), r = f / m;
-          if (r > 1.8 && r < 2.2) f /= 2; else if (r > 2.7 && r < 3.3) f /= 3; else if (r > 0.45 && r < 0.55) f *= 2; }
+          if (r > 1.8 && r < 2.2) { if (Core.subOct(buf, sr, f) > -20) f /= 2; }
+          else if (r > 2.7 && r < 3.3) f /= 3;
+          else if (r > 0.45 && r < 0.55) { if (Core.subOct(buf, sr, 2 * f) < -20) f *= 2; } }
         push(hist.f0, f); fr.f0 = med(hist.f0); fr.f0r = f; curF0 = fr.f0;
         fr.ring = ringDb(sr);
         if (mode === "tubo" && tube.step === 1) { fr.v = true; return fr; }   // co tubo: só nota e intensidade
@@ -680,11 +734,8 @@ if (typeof module !== 'undefined') module.exports = Core;
         if (fm && (tgt === "o" || tgt === "u") && f >= 300 && fm.f2 > 1600) fm = null;
         if (fm) {
           // vogais posteriores ([o], [u]) en notas altas: os harmónicos quedan separados e o LPC "pega" o F1 ao 2º harmónico.
-          // Estimamos o F1 entre H1 e H2 segundo a forza relativa de cada un.
-          if ((tgt === "o" || tgt === "u") && f >= 230 && fm.f2 < 1150 && fm.f1 < 2.3 * f && fbuf) {
-            const hz = sr / an.fftSize, amp = k => { let m = -200; for (let i = Math.floor(k * f * 0.96 / hz); i <= Math.ceil(k * f * 1.04 / hz) && i < fbuf.length; i++) m = Math.max(m, fbuf[i]); return Math.pow(10, m / 20); };
-            const a1 = amp(1), a2 = amp(2); if (a1 + a2 > 0) fm.f1 = (a1 * f + a2 * 2 * f) / (a1 + a2);
-          }
+          // O F1 lese nos harmónicos (Core.formantsHarm). (Antes só se miraba entre o 1º e o 2º harmónico, e unha [o] aberta en fa4–sol4, co F1 por riba do 2º, parecía correcta)
+          if ((tgt === "o" || tgt === "u") && f >= 230 && !fm.harm) { const hh = Core.formantsHarm(buf, sr, f, tgt); if (hh) fm = { ...fm, f1: hh.f1 }; }
           push(hist.f1, fm.f1); push(hist.f2, fm.f2); push(hist.r1, fm.f1, 6); push(hist.r2, fm.f2, 6);
           fr.f1 = med(hist.f1); fr.f2 = med(hist.f2); fr.v = true;
           const sp2 = Math.max(...hist.r2) - Math.min(...hist.r2), mx1 = Math.max(...hist.r1);
