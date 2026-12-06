@@ -143,7 +143,8 @@ th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-v
     <button id="m-vogal" data-m="vogal" role="tab">Vogal</button><button id="m-pasaxe" data-m="pasaxe" role="tab">Pasaxe</button><button id="m-tubo" data-m="tubo" role="tab">Tubo</button><button id="m-cancion" data-m="cancion" role="tab">Canción</button><button id="m-estilo" data-m="estilo" role="tab">Estilo</button><button id="m-agudo" data-m="agudo" role="tab">Agudo</button>
   </div>
   <p class="modehelp" id="modehelp"></p>
-  <div class="canon" id="canonbox" role="group" aria-label="Referencia das vogais"><span>Vogais:</span><button type="button" data-c="xeral">Xerais</button><button type="button" data-c="profe">Coma a miña profe</button></div>
+  <div class="canon" id="canonbox" role="group" aria-label="Referencia das vogais"><span>Vogais:</span><button type="button" data-c="xeral">Xerais</button><button type="button" data-c="profe">Coma a miña profe</button><button type="button" data-c="geri">Coma Geri (moderno)</button></div>
+  <div class="stylecard" id="gerinote" hidden></div>
 
   <div class="passage" id="passagebox" hidden>
     <label for="ptext">Texto ou vogais da pasaxe <span class="opt">(opcional)</span></label>
@@ -162,6 +163,7 @@ th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-v
       <button data-st="fd" aria-pressed="true">Fischer-Dieskau<small>Barítono lírico · lied</small></button>
       <button data-st="cap" aria-pressed="false">Cappuccilli<small>Barítono verdiano · ópera</small></button>
       <button data-st="profe" aria-pressed="false">A miña profe<small>Vogais da clase · centro</small></button>
+      <button data-st="geri" aria-pressed="false">Geri<small>Moderno · rock (Carlos Voces, Leo Jiménez)</small></button>
     </div>
     <div class="stylecard" id="stylecard"></div>
   </div>
@@ -504,13 +506,47 @@ if (typeof module !== 'undefined') module.exports = Core;
       src: "Medido en «Di Provenza il mar» (La Traviata) e «Per me giunto… O Carlo ascolta» (Don Carlo)."
     }
   };
+  STYLES.geri = {
+    // Medido en dúas gravacións que mandou Fran (06/12/2026): Carlos Voces, «Desátame», e Leo Jiménez, «El Lago».
+    // Voz separada da música (MDX-Net) e analizada trama a trama. Centro: notas por baixo de ≈ do4 (vogais agrupadas por F1/F2).
+    // Agudo: os dous levan o F1 pegado ao 2º harmónico (F1 ≈ 2 × nota) desde do4 para arriba: vogal aberta, de "berro" controlado.
+    // [i] e [u] apenas aparecen tidas nas gravacións: as súas zonas son unha estimación (falada, aberta e clara).
+    name: "Geri", pr: "Geri", belt: true,
+    v: { a: { f1: [650, 930], f2: [1120, 1480], k: 3.2, ex: "[a] falada e aberta, coma ao chamar a alguén: «¡ah!» claro, sen tapar" },
+         e: { f1: [470, 780], f2: [1500, 1950], k: 3.2, ex: "[e] aberta e brillante: sorriso nos pómulos, lingua adiante" },
+         i: { f1: [300, 520], f2: [1900, 2450], k: 3.2, ex: "[i] falada e clara: lingua alta e adiante, sen redondear" },
+         o: { f1: [460, 700], f2: [950, 1280], k: 3.2, ex: "[o] clara e falada: labios pouco redondos, non a escurezas" },
+         u: { f1: [300, 500], f2: [750, 1200], k: 3.2, ex: "[u] solta: labios adiante pero sen apertar, coma falando" } },
+    ref: { a: [794, 1282], e: [607, 1738], i: [400, 2150], o: [586, 1137], u: [400, 950] },
+    dDb: { model: "≈ +3 a +8 dB", ok: 8, near: 12 }, dR: { model: "mantelo ou subir", ok: -3, near: -8 },
+    vib: { model: "non medido (notas bastante rectas)", ok: [3.5, 8.0], near: [3.0, 9.0] },
+    live: { push: 11, drop: -9 },
+    traits: [
+      "<b>Vogais faladas e claras:</b> máis abertas e máis brillantes ca as clásicas. [a] ≈ 790 / 1280 (máis boca e máis diante ca a da profe, 670 / 1120).",
+      "<b>[o] clara, pouco redonda:</b> F2 ≈ 1140 (a clásica anda por 940–1000). Non se escurece cara a [u].",
+      "<b>[e] aberta:</b> ≈ 610 / 1740, case [ɛ]. Brillo de sorriso, non de apertar a lingua.",
+      "<b>No agudo, a vogal ábrese coa nota:</b> desde do4 os dous cantantes levan o F1 ao 2º harmónico (F1 ≈ 2 × a nota): ≈ 600 en re4, ≈ 800 en sol4. Por iso o agudo soa a fala berrada, non a voz cuberta.",
+      "<b>Isto é o contrario do que pide a técnica clásica:</b> alí o [o] en sol4 abría de máis; aquí abrir é o obxectivo. Fai cada estilo co seu modo.",
+      "<b>Ollo:</b> [i] e [u] case non aparecen tidas nas gravacións: as súas zonas son unha estimación. O anel destas gravacións vén de estudio (compresión e ecualización) e non se compara co teu."
+    ],
+    src: "Medido en Carlos Voces, «Desátame», e Leo Jiménez, «El Lago» (voz separada da música, 06/12/2026)."
+  };
   let style = "fd";
-  function styleZones(s) { const z = {}; for (const k in VG) z[k] = s.v[k] ? { ...VG[k], ...s.v[k], k: s.v[k].k || VG[k].k } : VG[k]; return z; }
+  function styleZones(s) { const z = {}; for (const k in VG) z[k] = s.v[k] ? { ...VG[k], ...s.v[k], k: s.v[k].k || VG[k].k, belt: !!s.belt } : VG[k]; return z; }
   function renderStyle() {
     const s = STYLES[style];
     document.querySelectorAll(".models button").forEach(b => b.setAttribute("aria-pressed", b.dataset.st === style ? "true" : "false"));
     $("stylecard").innerHTML = `<h3>Estilo ${s.name}</h3><ul>${s.traits.map(t => `<li>${t}</li>`).join("")}</ul><p class="sub">${s.src}</p>`;
   }
+  // guía física para cando a vogal non sae (estilo Geri)
+  const GUIDE_GERI = `<h3>Vogais coma Geri: que facer co corpo</h3><ul>
+    <li><b>Estilo:</b> vogais faladas, abertas e claras. No agudo a vogal ábrese coa nota (F1 ≈ 2 × a nota): pensa en chamar a alguén, non en cubrir.</li>
+    <li><b>Sae moi pechada (F1 baixo):</b> baixa a mandíbula un dedo, queixo solto. No agudo, «¡ei!» de chamada, coa boca en vertical; non empurres co pescozo.</li>
+    <li><b>Sae moi aberta (F1 alto):</b> pecha un pouco a mandíbula e mantén o espazo dentro (padal brando arriba, coma ao comezar un bocexo pequeno).</li>
+    <li><b>Sae escura (F2 baixo):</b> lingua adiante (punta nos dentes de abaixo), labios soltos ou en sorriso leve. Para máis brillo, o «twang»: un «ñe-ñe» de pato estreita a gorxa por riba das cordas sen apertar.</li>
+    <li><b>Sae brillante de máis ou chiscada (F2 alto):</b> solta a lingua cara atrás e redondea un chisco os labios.</li>
+    <li><b>Se aperta:</b> baixa o volume 3–4 dB e volve facer a mesma vogal; a forma importa máis ca a forza.</li>
+    <li><b>Ollo:</b> isto é técnica moderna. Na clásica (profe) o agudo vai máis redondo; non mesturedes os dous no mesmo exercicio.</li></ul>`;
   const isAuto = m => m === "pasaxe" || m === "cancion" || m === "estilo" || m === "agudo";
   const HELP = {
     vogal: "Escolle unha vogal e cántaa en notas tidas ou sirenas. Verde: no punto.",
@@ -528,7 +564,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   let mode = store.get("modo", "vogal"); if (!HELP[mode]) mode = "vogal";
   style = store.get("estilo", "fd"); if (!STYLES[style]) style = "fd";
   let gateDb = +store.get("gate", "-50");
-  let canon = store.get("canon", "xeral"); if (canon !== "profe") canon = "xeral";
+  let canon = store.get("canon", "xeral"); if (canon !== "profe" && canon !== "geri") canon = "xeral";
   let running = false, ctx, an, stream, buf, wake;
   const hist = { f0: [], f1: [], f2: [], r1: [], r2: [] }; let trail = [];
   let att = { voiced: 0, ok: 0, silentMs: 0 }, last = 0, curF0 = 0, t0 = 0;
@@ -548,27 +584,37 @@ if (typeof module !== 'undefined') module.exports = Core;
   // ---------- xuízo dunha vogal ----------
   // zona dunha vogal para unha nota: se o perfil trae zonas para do4 ("hi"), interpólase entre 200 Hz e 262 Hz
   function zoneAt(v, f0) {
-    const t = V[v]; if (!t.hi || !(f0 > 200)) return t;
+    const t = V[v];
+    if (t.belt && f0 > 262) {   // estilo Geri: no agudo o F1 vai co 2º harmónico (≈ 1,75–2,35 × a nota)
+      const w = Math.min(1, (f0 - 262) / 38), lo = Math.round(t.f1[0] + (Math.max(t.f1[0], 1.75 * f0) - t.f1[0]) * w), hi = Math.round(t.f1[1] + (Math.max(t.f1[1], 2.35 * f0) - t.f1[1]) * w);
+      return { ...t, f1: [lo, hi] };
+    }
+    if (!t.hi || !(f0 > 200)) return t;
     const w = Math.min(1, (f0 - 200) / 62), mix = (a, b) => [Math.round(a[0] + (b[0] - a[0]) * w), Math.round(a[1] + (b[1] - a[1]) * w)];
     return { ...t, f1: mix(t.f1, t.hi.f1), f2: mix(t.f2, t.hi.f2) };
   }
   function judge(v, f0, f1, f2) {
     // nas notas altas o F1 dunha [e]/[o]/[u] non se pode medir por debaixo do fundamental: alí non se xulga como "moi pechada"
-    const t = zoneAt(v, f0), f1max = Math.max(t.f1[1], f0 * t.k), f1min = f0 >= 300 && "eiou".includes(v) ? Math.min(t.f1[0], f0 * 1.05) : t.f1[0];
+    const t = zoneAt(v, f0), f1max = Math.max(t.f1[1], f0 * t.k), f1min = f0 >= 300 && "eiou".includes(v) && !t.belt ? Math.min(t.f1[0], f0 * 1.05) : t.f1[0];
     const [lo, hi] = t.f2, m2 = 120, m1 = 100;
     const f2in = f2 >= lo && f2 <= hi, f1in = f1 >= f1min && f1 <= f1max;
     const f2near = f2 >= lo - m2 && f2 <= hi + m2, f1near = f1 >= f1min - m1 && f1 <= f1max + m1;
     const s = f2in && f1in ? "ok" : (f2near && f1near) ? "near" : "bad";
     let tip = "No punto", sub = "Mantén esta posición";
     if (s !== "ok") {
-      if (!f2in && (v === "e" || v === "i") && f2 < lo) { tip = "Lingua máis adiante"; sub = "Bordos nos molares de arriba"; }
-      else if (!f2in && v === "e" && f2 > hi) { tip = "Soa case [i]"; sub = "Abre un pouco a mandíbula"; }
-      else if (!f2in && (v === "o" || v === "u") && f2 > hi) { tip = "Redondea máis os labios"; sub = "Menos apertura, labios adiante"; }
-      else if (!f2in && (v === "o" || v === "u") && f2 < lo) { tip = "Moi escura"; sub = "Adianta un pouco a vogal"; }
-      else if (!f2in && v === "a" && f2 < lo) { tip = "[a] escura, cara atrás"; sub = "Máis [a] falada e clara, sen labios"; }
-      else if (!f2in && v === "a" && f2 > hi) { tip = "[a] moi aberta cara a [æ]"; sub = "Espazo atrás, lingua solta"; }
-      else if (f1 > f1max) { tip = v === "a" ? "Moi aberta: pecha cara a [ɔ]" : "Demasiado aberta"; sub = "Menos mandíbula, máis espazo arriba"; }
-      else if (f1 < f1min) { tip = "Moi pechada"; sub = "Abre un pouco"; }
+      // que facer co corpo: o F1 depende sobre todo da abertura (mandíbula), o F2 da lingua (diante/atrás) e dos labios (redondos/estirados)
+      if (!f2in && (v === "e" || v === "i") && f2 < lo) { tip = "Lingua máis adiante"; sub = "Punta contra os dentes de abaixo e bordos tocando os molares de arriba; labios sen redondear"; }
+      else if (!f2in && v === "e" && f2 > hi) { tip = "Soa case [i]"; sub = "Baixa a mandíbula un dedo; a lingua queda adiante pero menos alta"; }
+      else if (!f2in && v === "i" && f2 > hi) { tip = "[i] apertada"; sub = "Solta a lingua e os labios: menos sorriso forzado"; }
+      else if (!f2in && (v === "o" || v === "u") && f2 > hi) { tip = "Redondea máis os labios"; sub = "Labios adiante, coma para asubiar; a lingua un pouco cara atrás"; }
+      else if (!f2in && (v === "o" || v === "u") && f2 < lo) { tip = t.belt ? "Moi escura para este estilo" : "Moi escura"; sub = "Menos labios redondos e a lingua un pouco cara adiante, coma falando"; }
+      else if (!f2in && v === "a" && f2 < lo) { tip = "[a] escura, cara atrás"; sub = "Lingua plana tocando os dentes de abaixo; labios soltos, sen redondear: [a] falada"; }
+      else if (!f2in && v === "a" && f2 > hi) { tip = "[a] moi aberta cara a [æ]"; sub = "Solta a lingua cara atrás e baixa un pouco a larinxe, sen tapar"; }
+      else if (f1 > f1max) { tip = v === "a" ? "Moi aberta: pecha cara a [ɔ]" : "Demasiado aberta"; sub = "Pecha un pouco a mandíbula e mantén o espazo dentro da boca (padal brando arriba)"; }
+      else if (f1 < f1min) {
+        if (t.belt && f0 > 262) { tip = "Abre coa nota"; sub = "Neste estilo o agudo vai aberto: baixa a mandíbula coma ao chamar a alguén («¡ei!»), sen empurrar co pescozo"; }
+        else { tip = "Moi pechada"; sub = "Baixa a mandíbula un dedo, queixo solto; non abras só os labios"; }
+      }
     }
     if (f0 > 420) sub = "Por riba de lá♭4 a medida é menos fiable";
     return { s, tip, sub, f1max };
@@ -621,7 +667,9 @@ if (typeof module !== 'undefined') module.exports = Core;
     mode = m; store.set("modo", m);
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.m === m ? "true" : "false"));
     $("modehelp").textContent = HELP[m];
-    V = m === "estilo" ? styleZones(STYLES[style]) : canon === "profe" ? styleZones(STYLES.profe) : VG;
+    V = m === "estilo" ? styleZones(STYLES[style]) : canon !== "xeral" ? styleZones(STYLES[canon]) : VG;
+    $("gerinote").hidden = !(canon === "geri" && (m === "vogal" || m === "pasaxe" || m === "cancion"));
+    if (!$("gerinote").hidden) $("gerinote").innerHTML = GUIDE_GERI;
     $("canonbox").hidden = m === "estilo"; $("tgt").textContent = isAuto(m) ? "—" : V[vowel].f2[0] + "–" + V[vowel].f2[1];
     document.querySelectorAll("#canonbox button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === canon ? "true" : "false"));
     $("ttable").innerHTML = "<tr><th>Vogal</th><th>F1 (Hz)</th><th>F2 (Hz)</th></tr>" + Object.entries(V).map(([k, t]) => `<tr><td>[${k}]</td><td>${t.f1[0]}–${t.f1[1]}</td><td>${t.f2[0]}–${t.f2[1]}</td></tr>`).join("");
