@@ -70,10 +70,21 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}
 th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .tablewrap{overflow-x:auto}
 .err{color:var(--bad);font-weight:600}
-.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
 .tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:600 .8rem var(--font-ui);padding:10px 0;min-width:0;border-radius:9px;cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 .tabs button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:440px){.tabs{grid-template-columns:repeat(4,1fr)}}
+.agrid{width:100%;border-collapse:separate;border-spacing:3px;font-size:.85rem;table-layout:fixed}
+.agrid th{font:600 .72rem var(--font-ui);color:var(--muted);text-align:center;padding:2px}
+.agrid th:first-child{width:34px}
+.agrid td{text-align:center;border-radius:8px;padding:7px 2px;background:var(--panel);border:1.5px solid var(--line);font:600 .9rem var(--font-num)}
+.agrid td small{display:block;font:400 .68rem var(--font-ui);color:var(--muted)}
+.agrid td[data-s=ok]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
+.agrid td[data-s=near]{border-color:var(--near);background:color-mix(in srgb,var(--near) 18%,var(--panel))}
+.agrid td[data-s=bad]{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--panel))}
+.agrid td[data-cur="1"]{outline:3px solid var(--accent);outline-offset:1px}
+.anelcard p{margin:4px 0;font-size:.92rem}
 .modehelp{margin:-6px 0 0;color:var(--muted);font-size:.88rem;max-width:60ch}
 .canon{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
 .canon button{appearance:none;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:600 .82rem var(--font-ui);padding:6px 10px;border-radius:8px;cursor:pointer}
@@ -140,7 +151,7 @@ th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-v
   <header><h1>Afinador de vogais</h1><span class="sub" id="state">Micro apagado</span></header>
 
   <div class="tabs" role="tablist" aria-label="Modo">
-    <button id="m-vogal" data-m="vogal" role="tab">Vogal</button><button id="m-pasaxe" data-m="pasaxe" role="tab">Pasaxe</button><button id="m-tubo" data-m="tubo" role="tab">Tubo</button><button id="m-cancion" data-m="cancion" role="tab">Canción</button><button id="m-estilo" data-m="estilo" role="tab">Estilo</button><button id="m-agudo" data-m="agudo" role="tab">Agudo</button>
+    <button id="m-vogal" data-m="vogal" role="tab">Vogal</button><button id="m-pasaxe" data-m="pasaxe" role="tab">Pasaxe</button><button id="m-tubo" data-m="tubo" role="tab">Tubo</button><button id="m-cancion" data-m="cancion" role="tab">Canción</button><button id="m-estilo" data-m="estilo" role="tab">Estilo</button><button id="m-agudo" data-m="agudo" role="tab">Agudo</button><button id="m-anel" data-m="anel" role="tab">Anel</button>
   </div>
   <p class="modehelp" id="modehelp"></p>
   <div class="canon" id="canonbox" role="group" aria-label="Referencia das vogais"><span>Vogais:</span><button type="button" data-c="xeral">Xerais</button><button type="button" data-c="profe">Coma a miña profe</button><button type="button" data-c="geri">Coma Geri (moderno)</button></div>
@@ -181,13 +192,19 @@ th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);font-v
     <div class="cell"><i>Nota</i><b id="note">—</b></div>
     <div class="cell"><i>F1</i><b id="f1">—</b></div>
     <div class="cell"><i>F2</i><b id="f2">—</b></div>
-    <div class="cell tgt"><i>Meta F2</i><b id="tgt">—</b></div>
+    <div class="cell tgt"><i id="tgtl">Meta F2</i><b id="tgt">—</b></div>
   </div>
 
   <div class="passage" id="agudobox" hidden>
     <div class="stylecard" id="agcard"></div>
     <div class="aglevels" id="aglevels" role="group" aria-label="Niveis"></div>
     <button class="aglink" id="agreset" type="button">Empezar o exercicio desde o nivel 1</button>
+  </div>
+
+  <div class="passage" id="anelbox" hidden>
+    <div class="stylecard anelcard" id="anelcard"></div>
+    <div class="tablewrap"><table class="agrid" id="anelgrid" aria-label="Mapa do anel por vogal e altura"></table></div>
+    <button class="aglink" id="anelreset" type="button">Empezar un mapa novo</button>
   </div>
 
   <div class="tubesteps" id="tubesteps" hidden>
@@ -554,6 +571,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     tubo: "1: canta a sirena polo tubo. 2: quítao e repítea na vogal. Compara se empurras máis sen tubo e mide a abertura.",
     cancion: "Escribe a letra e canta con texto. Ao parar verás cada vogal da letra coloreada segundo saíu.",
     agudo: "Exercicio guiado para o agudo, por niveis. Non se abre o seguinte ata que o anterior saia ben.",
+    anel: "Mapa do anel en cada vogal e altura. Escolle a vogal, fai sereas ou notas tidas e enche a táboa: verde é anel abondo para esa vogal nesa zona.",
     estilo: "Escolle un modelo e canta o que queiras: notas, sirenas ou unha ária. A luz compara cada vogal coas do cantante e, ao parar, ves en que te pareces."
   };
   const NOTES = ["do","do♯","re","mi♭","mi","fa","fa♯","sol","lá♭","la","si♭","si"];
@@ -657,7 +675,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     vowel = v; store.set("vogal", v);
     document.querySelectorAll(".vowels button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"));
     if (!isAuto(mode)) $("lv").textContent = v;
-    $("tgt").textContent = V[v].f2[0] + "–" + V[v].f2[1]; $("st2v").textContent = "[" + v + "]";
+    $("tgt").textContent = mode === "anel" ? "—" : V[v].f2[0] + "–" + V[v].f2[1]; $("st2v").textContent = "[" + v + "]";
     if (!running && mode === "vogal") setHint(V[v].ex, "Preme Comezar e permite o micrófono");
     att = { voiced: 0, ok: 0, silentMs: 0 }; trail = []; showScore(null); draw();
   }
@@ -670,11 +688,11 @@ if (typeof module !== 'undefined') module.exports = Core;
     V = m === "estilo" ? styleZones(STYLES[style]) : canon !== "xeral" ? styleZones(STYLES[canon]) : VG;
     $("gerinote").hidden = !(canon === "geri" && (m === "vogal" || m === "pasaxe" || m === "cancion"));
     if (!$("gerinote").hidden) $("gerinote").innerHTML = GUIDE_GERI;
-    $("canonbox").hidden = m === "estilo"; $("tgt").textContent = isAuto(m) ? "—" : V[vowel].f2[0] + "–" + V[vowel].f2[1];
+    $("canonbox").hidden = m === "estilo"; $("tgt").textContent = isAuto(m) || m === "anel" ? "—" : V[vowel].f2[0] + "–" + V[vowel].f2[1];
     document.querySelectorAll("#canonbox button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === canon ? "true" : "false"));
     $("ttable").innerHTML = "<tr><th>Vogal</th><th>F1 (Hz)</th><th>F2 (Hz)</th></tr>" + Object.entries(V).map(([k, t]) => `<tr><td>[${k}]</td><td>${t.f1[0]}–${t.f1[1]}</td><td>${t.f2[0]}–${t.f2[1]}</td></tr>`).join("");
     $("passagebox").hidden = m !== "pasaxe"; $("songbox").hidden = m !== "cancion"; $("stylebox").hidden = m !== "estilo"; $("vowelbox").hidden = isAuto(m);
-    $("tubesteps").hidden = m !== "tubo"; $("scorebox").hidden = m === "tubo" || m === "agudo"; $("agudobox").hidden = m !== "agudo";
+    $("tubesteps").hidden = m !== "tubo"; $("scorebox").hidden = m === "tubo" || m === "agudo"; $("agudobox").hidden = m !== "agudo"; $("anelbox").hidden = m !== "anel"; $("tgtl").textContent = m === "anel" ? "Anel" : "Meta F2";
     $("results").hidden = true; $("results").innerHTML = ""; $("reset").hidden = true;
     tube = { step: 0, a: null, b: null, offset: null, offs: [] }; renderTubeSteps();
     trail = []; frames = [];
@@ -683,6 +701,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (m === "cancion") { $("go").textContent = "Cantar a canción"; setLight("idle", "·"); setHint("Canta a canción con texto", "Preme o botón e, ao rematar, Parar"); updateSong(); }
     if (m === "estilo") { $("go").textContent = "Cantar no estilo"; setLight("idle", "·"); renderStyle(); setHint("Canta como " + STYLES[style].name, "Notas tidas, sirenas ou unha frase. Preme Parar ao rematar"); }
     if (m === "agudo") { setLight("idle", "·"); renderAgudo(); }
+    if (m === "anel") { $("go").textContent = "Comezar"; setLight("idle", vowel); renderAnel(); setHint("Anel en [" + vowel + "]", "Preme Comezar e fai sereas do grave ao agudo"); }
     if (m === "tubo") { $("go").textContent = "1 · Gravar co tubo"; setLight("idle", vowel); setHint("Paso 1: canta a sirena polo tubo", "Despois repetirás sen tubo en [" + vowel + "]"); }
     showScore(null); draw();
   }
@@ -784,9 +803,13 @@ if (typeof module !== 'undefined') module.exports = Core;
           // vogais posteriores ([o], [u]) en notas altas: os harmónicos quedan separados e o LPC "pega" o F1 ao 2º harmónico.
           // O F1 lese nos harmónicos (Core.formantsHarm). (Antes só se miraba entre o 1º e o 2º harmónico, e unha [o] aberta en fa4–sol4, co F1 por riba do 2º, parecía correcta)
           if ((tgt === "o" || tgt === "u") && f >= 230 && !fm.harm) { const hh = Core.formantsHarm(buf, sr, f, tgt); if (hh) fm = { ...fm, f1: hh.f1 }; }
-          push(hist.f1, fm.f1); push(hist.f2, fm.f2); push(hist.r1, fm.f1, 6); push(hist.r2, fm.f2, 6);
+          // nunha [i]/[e] un F2 por debaixo de 1200 Hz é un erro de medida (o LPC xuntou F1 e F2): ese cadro non entra na historia
+          const bogus2 = (tgt === "i" || tgt === "e") && fm.f2 < 1200 && hist.r2.length >= 3;
+          if (!bogus2) { push(hist.f1, fm.f1); push(hist.f2, fm.f2); push(hist.r1, fm.f1, 6); push(hist.r2, fm.f2, 6); }
           fr.f1 = med(hist.f1); fr.f2 = med(hist.f2); fr.v = true;
-          const sp2 = Math.max(...hist.r2) - Math.min(...hist.r2), mx1 = Math.max(...hist.r1);
+          // un só cadro co F2 mal lido (o LPC colle o F1 ou o F3) non fai inestable a vogal: na dispersión descártanse o máis alto e o máis baixo
+          const rs2 = [...hist.r2].sort((x, y) => x - y), rs1 = [...hist.r1].sort((x, y) => x - y);
+          const sp2 = rs2.length >= 5 ? rs2[rs2.length - 2] - rs2[1] : rs2[rs2.length - 1] - rs2[0], mx1 = rs1.length >= 5 ? rs1[rs1.length - 2] : rs1[rs1.length - 1];
           // nunha [o]/[u] aguda o F1 achégase ao F2 cando a vogal se abre: iso non é inestabilidade, é o que hai que avisar
           const backTop = (tgt === "o" || tgt === "u") && fr.f0 >= PASS_HZ && fr.f2 < 1300;
           fr.unst = hist.r2.length >= 4 && (sp2 > 600 || mx1 > 1150 || (!backTop && fr.f1 > fr.f2 * 0.75));
@@ -853,6 +876,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     }
     if (mode === "estilo" && s !== "ok" && tip === j.tip) { const st = STYLES[style], r = st.ref[v];
       if (r) sub = st.name.split("-")[0] + ": F1 ≈ " + r[0] + ", F2 ≈ " + r[1] + " · " + sub; }
+    if (mode === "anel") ({ s, tip, sub } = anelLive(fr, v, j, s, tip, sub));
     fr.vw = v;
     setLight(s, auto ? v : null); setHint(tip, auto ? "Parece [" + v + "] · " + sub : sub);
     if (mode === "agudo") agudoLive(fr, v);
@@ -862,6 +886,97 @@ if (typeof module !== 'undefined') module.exports = Core;
       att.voiced++; if (s === "ok") att.ok++; att.silentMs = 0; showScore(100 * att.ok / att.voiced);
     } else { att.silentMs = 0; }
     draw();
+  }
+
+
+  // ---------- modo anel: mapa do anel por vogal e altura ----------
+  // O anel (2,5–3,5 kHz fronte a 80–1500 Hz) depende da vogal: a [i] ten sempre máis ca a [a] ou a [u].
+  // Por iso cada vogal ten a súa meta, tirada das túas mellores tomas (30/12). No grave admítense 4 dB menos.
+  const AN_V = ["i", "e", "a", "o", "u"];
+  const AN_B = [
+    { k: "g", t: "Grave", nt: "ata fa♯3", lo: 0, hi: 196, off: -4 },
+    { k: "c", t: "Centro", nt: "sol3–do♯4", lo: 196, hi: 293, off: 0 },
+    { k: "p", t: "Pasaxe", nt: "re4–fa4", lo: 293, hi: 370, off: 0 },
+    { k: "a", t: "Agudo", nt: "fa♯4–la♭4", lo: 370, hi: 1e4, off: 0 }
+  ];
+  const AN_META = { i: 5, e: 0, a: -5, o: -4, u: -6 }, AN_NEAR = 5, AN_MIN = 10;   // 10 cadros ≈ 0,5 s
+  const AN_TIP = {
+    i: "Lingua alta e adiante, coma nun sorriso por dentro. Se non aparece, baixa un pouco o volume: na [i] o anel vén só.",
+    e: "Pensa a [e] desde a [i]: a mesma lingua adiante, só un chisco máis de boca.",
+    a: "Non abras máis a mandíbula: [a] pensada desde a [e], lingua adiante e espazo detrás.",
+    o: "Sen entubar: beizos redondos pero non estirados, lingua adiante coma na [e]. Pensa no [ø] francés.",
+    u: "Beizos un chisco adiante e mandíbula quieta. Busca o zumbido da [i] pasando por [y] (ü)."
+  };
+  const AN_OPEN = { a: "pensa a [a] cara a [ɔ], cuberta", e: "pensa a [e] cara a [ø]", i: "pensa a [i] cara a [y]", o: "pensa o [o] cara a [u] ou ao [ø] francés", u: "mantén os beizos adiante e a mandíbula quieta" };
+  const anDay = () => new Date().toISOString().slice(0, 10);
+  let anAcc = {}, anBest = {}, anCur = null, anN = 0, anOk = 0, anTake = {};
+  try { const h = JSON.parse(store.get("anel_hoxe", "null")); if (h && h.d === anDay()) anAcc = h.acc || {}; } catch {}
+  try { anBest = JSON.parse(store.get("anel_mellor", "{}")) || {}; } catch {}
+  const anBand = f0 => AN_B.find(b => f0 >= b.lo && f0 < b.hi);
+  const anMeta = (v, b) => AN_META[v] + b.off;
+  const anState = (r, v, b) => { const x = Math.round(r); return x >= anMeta(v, b) ? "ok" : x >= anMeta(v, b) - AN_NEAR ? "near" : "bad"; };
+  const anCell = (v, k) => { const x = anAcc[v + k]; return x && x.length >= AN_MIN ? { n: x.length, r: med(x) } : x ? { n: x.length } : null; };
+  const fmtdb = r => { const x = Math.round(r); return (x >= 0 ? "+" : "−") + Math.abs(x); };
+  function anSave() { try { store.set("anel_hoxe", JSON.stringify({ d: anDay(), acc: anAcc })); } catch {} }
+  function renderAnel() {
+    $("anelcard").innerHTML = `<h3>Anel en todas as vogais e alturas</h3>
+      <p>1. Escolle a vogal enriba. 2. Fai sereas lentas do grave ao agudo (ou notas tidas), co teu volume normal. 3. Cando a súa fila teña cor, cambia de vogal.</p>
+      <p class="sub">Verde: anel abondo para esa vogal nesa altura. Ámbar: preto. Vermello: falta punta. Se a vogal non é clara, non conta. A táboa súmase durante o día; compara só tomas co móbil no mesmo sitio.</p>`;
+    const head = "<tr><th></th>" + AN_B.map(b => `<th>${b.t}<br><small>${b.nt}</small></th>`).join("") + "</tr>";
+    const rows = AN_V.map(v => "<tr><th>[" + v + "]</th>" + AN_B.map(b => {
+      const c = anCell(v, b.k), cur = anCur && anCur.v === v && anCur.b === b.k ? ' data-cur="1"' : "";
+      const nx = anAcc[v + b.k + "x"] || 0;
+      if ((!c || c.r == null) && nx >= 2 * AN_MIN) return `<td data-s="bad"${cur}>[${v}]?<small>non soa a [${v}]</small></td>`;
+      if (!c || c.r == null) return `<td${cur}>—<small>meta ${fmtdb(anMeta(v, b))}</small></td>`;
+      return `<td data-s="${anState(c.r, v, b)}"${cur}>${fmtdb(c.r)}<small>meta ${fmtdb(anMeta(v, b))}</small></td>`;
+    }).join("") + "</tr>").join("");
+    $("anelgrid").innerHTML = head + rows;
+  }
+  function anelLive(fr, v, j, s, tip, sub) {
+    const b = anBand(fr.f0); $("tgt").textContent = fmtdb(fr.ring) + " dB";
+    if (fr.f0 < 100 || !b) return { s, tip, sub };
+    anCur = { v, b: b.k };
+    if (j.s === "bad") {   // anel sen a vogal correcta non vale: primeiro a forma
+      anAcc[v + b.k + "x"] = (anAcc[v + b.k + "x"] || 0) + 1;
+      if (++anN % 6 === 0) { renderAnel(); anSave(); }
+      return { s: "bad", tip: "Primeiro a vogal: non soa a [" + v + "]", sub: j.tip + (j.sub ? " · " + j.sub : "") };
+    }
+    const k = v + b.k; (anAcc[k] = anAcc[k] || []).push(Math.round(fr.ring * 10) / 10); if (anAcc[k].length > 600) anAcc[k].shift();
+    (anTake[k] = anTake[k] || []).push(fr.ring);
+    const st = anState(fr.ring, v, b), meta = anMeta(v, b);
+    anN++; if (st === "ok") anOk++; showScore(100 * anOk / anN);
+    if (anN % 6 === 0) { renderAnel(); anSave(); }
+    const where = "[" + v + "] · " + b.t.toLowerCase() + " · meta " + fmtdb(meta) + " dB";
+    if (tip === "Empurras no agudo") return { s: st === "ok" ? "near" : st, tip: "Anel " + fmtdb(fr.ring) + " dB, pero empurras", sub: "O anel non vén da forza: baixa o volume e mantén a forma · " + where };
+    if (st === "ok") return { s: "ok", tip: "Anel " + fmtdb(fr.ring) + " dB: así", sub: where };
+    const zt = zoneAt(v, fr.f0), open = (b.k === "a" || b.k === "p") && fr.f1 > zt.f1[1] ? "A vogal ábrese: " + AN_OPEN[v] + ". " : "";
+    return { s: st, tip: "Anel " + fmtdb(fr.ring) + " dB · faltan " + Math.round(meta - fr.ring) + " dB", sub: open + AN_TIP[v] + " · " + where };
+  }
+  function anelReport() {
+    const R = $("results"); R.hidden = false; anSave();
+    const cells = []; for (const v of AN_V) for (const b of AN_B) { const c = anCell(v, b.k); if (c && c.r != null) cells.push({ v, b, r: c.r, n: c.n, d: Math.round(c.r) - anMeta(v, b) }); }
+    const rec = [];
+    for (const k in anTake) { const x = anTake[k]; if (x.length < AN_MIN) continue; const r = med(x), o = anBest[k];
+      if (!o || r > o.r + 0.5) { if (o) rec.push({ k, r, was: o.r }); anBest[k] = { r: Math.round(r * 10) / 10, d: anDay() }; } }
+    store.set("anel_mellor", JSON.stringify(anBest));
+    const okN = cells.filter(c => c.d >= 0).length, total = AN_V.length * AN_B.length;
+    const weak = cells.filter(c => c.d < 0).sort((x, y) => x.d - y.d).slice(0, 2);
+    const vname = k => "[" + k[0] + "] " + AN_B.find(b => b.k === k[1]).t.toLowerCase();
+    let tips = weak.map(c => {
+      const ref = cells.filter(x => x.b.k === c.b.k && x.d >= 0 && x.v !== c.v).sort((x, y) => y.d - x.d)[0];
+      const ponte = c.v === "i" ? "Ponte: empeza na altura onde a [i] xa ten anel e sube por semitons manténdoo, tan lixeiro coma co tubo. Se cae, volve un semiton abaixo." : ref ? `Ponte: na mesma nota canta [${ref.v}] ata ter anel e pasa a [${c.v}] sen mover a gorxa nin baixar a lingua (${ref.v} → ${c.v}, dous tempos cada unha).`
+                        : `Ponte: na mesma nota canta [i] ata ter anel e pasa a [${c.v}] por [y] (i → y → ${c.v}), sen mover a gorxa.`;
+      return `<li><b>[${c.v}] ${c.b.t.toLowerCase()} (${c.b.nt}): ${fmtdb(c.r)} dB, faltan ${Math.round(-c.d)}.</b> ${AN_TIP[c.v]}${c.b.k === "a" ? " No agudo, " + AN_OPEN[c.v] + " e non subas o volume." : ""} ${ponte}</li>`;
+    }).join("");
+    const lost = []; for (const v of AN_V) for (const b of AN_B) { const c = anCell(v, b.k), nx = anAcc[v + b.k + "x"] || 0; if (nx >= 2 * AN_MIN && nx > (c ? c.n : 0)) lost.push({ v, b }); }
+    const lostTxt = lost.map(x => `<li><b>[${x.v}] ${x.b.t.toLowerCase()}: a vogal pérdese</b> (a app non a recoñece como [${x.v}]). Antes do anel, a forma: ${x.b.k === "a" || x.b.k === "p" ? AN_OPEN[x.v] + ", sen abrir a mandíbula" : AN_TIP[x.v]}.</li>`).join("");
+    const missing = []; for (const v of AN_V) { const n = AN_B.filter(b => { const c = anCell(v, b.k); return (!c || c.r == null) && !lost.some(x => x.v === v && x.b === b); }).map(b => b.t.toLowerCase()); if (n.length) missing.push("[" + v + "]: " + n.join(", ")); }
+    R.innerHTML = `<h2>Mapa do anel: ${okN} de ${total} casas en verde</h2>
+      <div class="verdict">${weak.length || lost.length ? "<p>Onde máis falta:</p><ul>" + lostTxt + tips + "</ul>" : cells.length ? "<p>Todas as casas medidas teñen anel abondo. Enche as que faltan.</p>" : "<p>Aínda non hai abondo para medir: canta polo menos medio segundo en cada altura.</p>"}
+      ${rec.length ? "<p><b>Novas marcas:</b> " + rec.map(x => vname(x.k) + " " + fmtdb(x.was) + " → " + fmtdb(x.r) + " dB").join(" · ") + "</p>" : ""}
+      ${missing.length ? '<p class="sub">Sen medir: ' + missing.join(" · ") + "</p>" : ""}</div>`;
+    anTake = {}; anN = anOk = 0; anCur = null; renderAnel(); $("go").textContent = "Seguir enchendo";
+    setHint("Mapa actualizado", "Le o resultado abaixo ou cambia de vogal e segue");
   }
 
   // ---------- modo agudo: exercicio guiado por niveis ----------
@@ -1270,6 +1385,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (mode === "estilo") { setHint("Gravando no estilo " + STYLES[style].name, "Canta. Preme Parar ao rematar"); showScore(null); }
     if (mode === "cancion") { setHint("Gravando a canción", "Canta con texto. Preme Parar ao rematar"); showScore(null); }
     if (mode === "agudo") { $("results").hidden = true; setHint("Nivel " + (agLv + 1) + ": " + AG[agLv].t, "Preme Parar ao rematar"); }
+    if (mode === "anel") { anTake = {}; anN = anOk = 0; showScore(null); setHint("Canta [" + vowel + "]", "Sereas lentas ou notas tidas, co volume normal"); }
     if (mode === "tubo") { if (tube.step === 0) tube.step = 1; renderTubeSteps();
       if (tube.step === 2) { tube.offs = []; tube.offset = null; setHint("Agora sen tubo, en [" + vowel + "]", "A mesma sirena, coa sensación do tubo"); } }
     requestAnimationFrame(tick);
@@ -1285,6 +1401,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (mode === "estilo") { $("go").textContent = "Cantar outra vez"; setHint("Comparación lista", "Mira abaixo en que te pareces a " + STYLES[style].name); styleReport(); }
     if (mode === "cancion") { $("go").textContent = "Cantar outra vez"; setHint("Canción analizada", "Mira as vogais coloreadas na letra"); songReport(); }
     if (mode === "agudo") agudoReport();
+    if (mode === "anel") anelReport();
     if (mode === "tubo") {
       if (tube.step === 1) { tube.a = frames.slice(); tube.map = levelMap(tube.a); tube.step = 2; renderTubeSteps();
         const A = stats(tube.a); $("st1v").textContent = A ? noteName(A.lo) + "–" + noteName(A.hi) : "curta";
@@ -1299,8 +1416,9 @@ if (typeof module !== 'undefined') module.exports = Core;
   // ---------- eventos ----------
   $("ttable").innerHTML = "<tr><th>Vogal</th><th>F1 (Hz)</th><th>F2 (Hz)</th></tr>" +
     Object.entries(VG).map(([k, t]) => `<tr><td>[${k}]</td><td>${t.f1[0]}–${t.f1[1]}</td><td>${t.f2[0]}–${t.f2[1]}</td></tr>`).join("");
-  document.querySelectorAll(".vowels button").forEach(b => b.addEventListener("click", () => { setVowel(b.dataset.v); if (mode === "tubo" && !running) resetTube(); }));
+  document.querySelectorAll(".vowels button").forEach(b => b.addEventListener("click", () => { setVowel(b.dataset.v); if (mode === "tubo" && !running) resetTube(); if (mode === "anel") { renderAnel(); if (!running) setHint("Anel en [" + b.dataset.v + "]", "Preme Comezar e fai sereas do grave ao agudo"); } }));
   document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
+  $("anelreset").addEventListener("click", () => { if (running) return; anAcc = {}; anTake = {}; anSave(); $("results").hidden = true; renderAnel(); });
   document.querySelectorAll(".models button").forEach(b => b.addEventListener("click", () => { if (b.disabled || !STYLES[b.dataset.st]) return; style = b.dataset.st; store.set("estilo", style); setMode("estilo"); }));
   $("go").addEventListener("click", () => {
     if (running) return stop();
